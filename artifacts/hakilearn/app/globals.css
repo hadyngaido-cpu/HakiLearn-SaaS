@@ -1,0 +1,103 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* ------------------------------------------------------------------ */
+    /* HakiLearn design tokens — deep-blue authority + warm-amber energy   */
+    /* All values use HSL without the hsl() wrapper (shadcn/ui convention) */
+    /* ------------------------------------------------------------------ */
+
+    --background: 0 0% 100%;
+    --foreground: 213 73% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 213 73% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 213 73% 10%;
+
+    /* Primary: HakiLearn deep blue */
+    --primary: 213 73% 25%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary: warm amber — used for highlights, CTAs, rewards */
+    --secondary: 38 92% 50%;
+    --secondary-foreground: 213 73% 10%;
+
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    --accent: 210 40% 92%;
+    --accent-foreground: 213 73% 25%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 213 73% 25%;
+
+    /* Border radius — slightly rounded for approachability */
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* Dark mode — deferred to a later build pack */
+    --background: 213 50% 8%;
+    --foreground: 210 40% 98%;
+    --card: 213 50% 10%;
+    --card-foreground: 210 40% 98%;
+    --popover: 213 50% 10%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 213 73% 65%;
+    --primary-foreground: 213 73% 10%;
+    --secondary: 38 92% 55%;
+    --secondary-foreground: 213 73% 10%;
+    --muted: 213 30% 15%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 213 30% 18%;
+    --accent-foreground: 213 73% 65%;
+    --destructive: 0 62% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 213 30% 22%;
+    --input: 213 30% 22%;
+    --ring: 213 73% 65%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    box-sizing: border-box;
+  }
+
+  html {
+    /* Prevent font size adjustment on orientation change (tablet) */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+  }
+
+  /* Remove tap highlight on mobile/tablet — we provide our own focus styles */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Ensure smooth scrolling where the OS permits */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Accessibility: high-contrast focus ring on all interactive elements */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}

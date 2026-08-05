@@ -1,0 +1,29 @@
+# Next.js
+.next/
+out/
+
+# Dependencies
+node_modules/
+
+# Environment — NEVER commit real credentials
+.env.local
+.env.*.local
+
+# Testing
+/coverage
+/playwright-report
+/test-results
+/playwright/.cache
+
+# Editor
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# TypeScript
+*.tsbuildinfo
+
+# pnpm
+.pnpm-debug.log

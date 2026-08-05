@@ -1,0 +1,5 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# Run lint-staged (typecheck + lint + format check) on staged files
+pnpm lint-staged

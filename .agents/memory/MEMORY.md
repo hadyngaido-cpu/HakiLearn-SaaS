@@ -1,0 +1,2 @@
+- [Playwright Nix deps](playwright-nix-deps.md) — Chromium headless shell needs ~22 Nix system packages; install them before first E2E run.
+- [HakiLearn BP-001 vitest version](hakilearn-vitest.md) — Vitest v2 not in Replit registry; use v3 (^3.0.0).
