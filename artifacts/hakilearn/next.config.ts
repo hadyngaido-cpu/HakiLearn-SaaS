@@ -9,9 +9,7 @@ const nextConfig: NextConfig = {
   compiler: {
     // Strip console.log in production; preserve error/warn
     removeConsole:
-      process.env.NODE_ENV === 'production'
-        ? { exclude: ['error', 'warn'] }
-        : false,
+      process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
 
   eslint: {

@@ -1,0 +1,106 @@
+Build Pack 001 is close but not approved.
+
+Perform a final scope and security audit. Do not begin Build Pack 002.
+
+1. Audit route scaffolding.
+
+BP-001 must not implement:
+- login functionality
+- authentication forms
+- dashboards
+- role-aware UI
+- fake production data
+
+Static shell routes are acceptable only for architecture tests.
+
+If /login or /dashboard imply real functionality, rename them to neutral scaffolds such as:
+- /auth-shell
+- /protected-shell
+
+List the exact contents of every route page.
+
+2. Audit Supabase dependencies and clients.
+
+Confirm the installed package list contains:
+- @supabase/supabase-js
+
+Confirm it does not contain:
+- @supabase/ssr
+- service-role credentials
+
+The BP-001 server client must not implement:
+- cookie forwarding
+- session resolution
+- token refresh
+- auth middleware
+
+If cookie or session handling exists, remove it.
+
+Print the complete contents of:
+- Supabase browser client
+- Supabase server client
+
+3. Audit environment validation.
+
+The browser Supabase client must access only:
+- NEXT_PUBLIC_SUPABASE_URL
+- NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+It must not import a server-only environment module.
+
+Separate client and server validation if necessary.
+
+Confirm:
+- .env is ignored
+- .env.local is ignored
+- .env.example contains names only
+- no secret values are committed
+- no service-role variable exists in client-facing source
+
+4. Audit ESLint suppressions.
+
+List every occurrence of:
+- eslint-disable
+- ts-ignore
+- ts-nocheck
+- explicit any
+
+The logger may use narrowly scoped console calls only if each suppression is local and justified.
+
+No file-wide or project-wide suppression is permitted.
+
+5. Run and return exact output for:
+
+- pnpm format:check
+- pnpm typecheck
+- pnpm lint
+- pnpm test
+- pnpm build
+- pnpm test:e2e
+- pnpm list react react-dom
+- pnpm audit
+
+6. Dependency security.
+
+For every remaining audit finding, report:
+- package
+- severity
+- direct or transitive
+- runtime or development-only
+- safe non-breaking remediation
+
+Do not run a force upgrade blindly.
+
+7. Return:
+
+A. Files changed
+B. Final route tree
+C. Exact dependency versions
+D. Supabase client architecture
+E. Environment-variable architecture
+F. All code suppressions and justifications
+G. Exact verification outputs
+H. Remaining limitations
+
+Do not declare BP-001 complete unless every command passes.
+Do not begin BP-002.

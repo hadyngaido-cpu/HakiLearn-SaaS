@@ -30,16 +30,13 @@ export default function Error({ error, reset }: ErrorProps) {
       role="alert"
       className="flex min-h-screen flex-col items-center justify-center gap-6 px-6 py-24"
     >
-      <div className="text-center space-y-3 max-w-md">
-        <h2 className="text-2xl font-semibold text-foreground">
-          Something went wrong
-        </h2>
+      <div className="max-w-md space-y-3 text-center">
+        <h2 className="text-2xl font-semibold text-foreground">Something went wrong</h2>
         <p className="text-muted-foreground">
-          An unexpected error occurred. Your progress has been preserved where
-          possible.
+          An unexpected error occurred. Your progress has been preserved where possible.
         </p>
         {error.digest && (
-          <p className="text-xs text-muted-foreground font-mono">
+          <p className="font-mono text-xs text-muted-foreground">
             Reference: {error.digest}
           </p>
         )}

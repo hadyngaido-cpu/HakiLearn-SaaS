@@ -3,8 +3,13 @@ import { test, expect } from '@playwright/test'
 /**
  * Build Pack 001 smoke tests.
  *
- * These tests verify the static shell renders correctly against a production
- * build (`next build` + `next start`). No real Supabase connection is needed.
+ * Verifies the static shell renders correctly against a production build
+ * (`next build` + `next start`). No real Supabase connection is needed.
+ *
+ * Routes tested:
+ *   /               — public home page
+ *   /auth-shell     — (auth) route group scaffold
+ *   /protected-shell — (protected) route group scaffold
  */
 
 test.describe('Public home page', () => {
@@ -13,19 +18,7 @@ test.describe('Public home page', () => {
   })
 
   test('renders the HakiLearn heading', async ({ page }) => {
-    await expect(
-      page.getByRole('heading', { name: 'HakiLearn', level: 1 })
-    ).toBeVisible()
-  })
-
-  test('renders a Sign in link', async ({ page }) => {
-    const signInLink = page.getByRole('link', { name: 'Sign in' })
-    await expect(signInLink).toBeVisible()
-  })
-
-  test('Sign in link navigates to /login', async ({ page }) => {
-    await page.getByRole('link', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(/\/login/)
+    await expect(page.getByRole('heading', { name: 'HakiLearn', level: 1 })).toBeVisible()
   })
 
   test('page title is "Welcome | HakiLearn"', async ({ page }) => {
@@ -33,30 +26,52 @@ test.describe('Public home page', () => {
   })
 
   test('skip-to-content link is present and focusable', async ({ page }) => {
-    // The link is sr-only until focused — press Tab to reveal it
     await page.keyboard.press('Tab')
     const skipLink = page.getByRole('link', { name: 'Skip to main content' })
     await expect(skipLink).toBeFocused()
   })
+
+  test('does not contain any credential or sign-in form', async ({ page }) => {
+    await expect(page.locator('input[type="email"]')).toHaveCount(0)
+    await expect(page.locator('input[type="password"]')).toHaveCount(0)
+    await expect(page.locator('form')).toHaveCount(0)
+  })
 })
 
-test.describe('Login page', () => {
+test.describe('Auth shell route', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login')
+    await page.goto('/auth-shell')
   })
 
-  test('renders the "Sign in" heading', async ({ page }) => {
+  test('renders the auth shell heading', async ({ page }) => {
     await expect(
-      page.getByRole('heading', { name: 'Sign in', level: 1 })
+      page.getByRole('heading', { name: 'Auth shell', level: 1 })
     ).toBeVisible()
   })
 
-  test('renders the email and password inputs (disabled)', async ({ page }) => {
-    await expect(page.getByLabel('Email address')).toBeVisible()
-    await expect(page.getByLabel('Password')).toBeVisible()
+  test('page title is "Auth Shell | HakiLearn"', async ({ page }) => {
+    await expect(page).toHaveTitle(/Auth Shell.*HakiLearn/)
   })
 
-  test('page title is "Sign in | HakiLearn"', async ({ page }) => {
-    await expect(page).toHaveTitle(/Sign in.*HakiLearn/)
+  test('contains no credential inputs', async ({ page }) => {
+    await expect(page.locator('input[type="email"]')).toHaveCount(0)
+    await expect(page.locator('input[type="password"]')).toHaveCount(0)
+    await expect(page.locator('form')).toHaveCount(0)
+  })
+})
+
+test.describe('Protected shell route', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/protected-shell')
+  })
+
+  test('renders the protected shell heading', async ({ page }) => {
+    await expect(
+      page.getByRole('heading', { name: 'Protected shell', level: 1 })
+    ).toBeVisible()
+  })
+
+  test('page title is "Protected Shell | HakiLearn"', async ({ page }) => {
+    await expect(page).toHaveTitle(/Protected Shell.*HakiLearn/)
   })
 })

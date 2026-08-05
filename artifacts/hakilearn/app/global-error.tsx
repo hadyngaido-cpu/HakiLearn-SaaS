@@ -38,8 +38,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           HakiLearn — Critical Error
         </h1>
         <p style={{ color: '#6b7280', textAlign: 'center', maxWidth: 400, margin: 0 }}>
-          A critical error has occurred. Please refresh the page or contact
-          support if the problem persists.
+          A critical error has occurred. Please refresh the page or contact support if the
+          problem persists.
         </p>
         {error.digest && (
           <code style={{ fontSize: '0.75rem', color: '#9ca3af' }}>

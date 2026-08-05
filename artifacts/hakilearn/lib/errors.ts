@@ -53,11 +53,7 @@ export class AuthorizationError extends AppError {
  */
 export class TenantIsolationError extends AppError {
   constructor() {
-    super(
-      'Cross-tenant data access is not permitted.',
-      'TENANT_ISOLATION_VIOLATION',
-      403
-    )
+    super('Cross-tenant data access is not permitted.', 'TENANT_ISOLATION_VIOLATION', 403)
     this.name = 'TenantIsolationError'
   }
 }
@@ -108,11 +104,7 @@ export function toAppError(error: unknown): AppError {
       originalName: error.name,
     })
   }
-  return new AppError(
-    'An unexpected error occurred.',
-    'INTERNAL_ERROR',
-    500
-  )
+  return new AppError('An unexpected error occurred.', 'INTERNAL_ERROR', 500)
 }
 
 /**

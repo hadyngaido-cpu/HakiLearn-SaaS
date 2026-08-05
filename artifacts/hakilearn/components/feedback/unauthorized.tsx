@@ -33,15 +33,15 @@ export function Unauthorized({
       aria-live="assertive"
       className="flex min-h-screen flex-col items-center justify-center gap-6 px-6 py-24"
     >
-      <div className="space-y-3 text-center max-w-sm">
+      <div className="max-w-sm space-y-3 text-center">
         <p
-          className="text-5xl font-bold text-muted-foreground/40 select-none"
+          className="select-none text-5xl font-bold text-muted-foreground/40"
           aria-hidden="true"
         >
           403
         </p>
         <h1 className="text-xl font-semibold text-foreground">Access Denied</h1>
-        <p className="text-muted-foreground text-sm">{message}</p>
+        <p className="text-sm text-muted-foreground">{message}</p>
       </div>
       <Button asChild variant="outline">
         <Link href={returnHref}>{returnLabel}</Link>

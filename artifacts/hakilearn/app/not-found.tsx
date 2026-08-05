@@ -13,16 +13,14 @@ export default function NotFound() {
       id="main-content"
       className="flex min-h-screen flex-col items-center justify-center gap-6 px-6 py-24"
     >
-      <div className="text-center space-y-3">
+      <div className="space-y-3 text-center">
         <p className="text-6xl font-bold text-primary" aria-hidden="true">
           404
         </p>
-        <h1 className="text-2xl font-semibold text-foreground">
-          Page not found
-        </h1>
-        <p className="text-muted-foreground max-w-sm">
-          The page you are looking for does not exist or you may not have
-          permission to view it.
+        <h1 className="text-2xl font-semibold text-foreground">Page not found</h1>
+        <p className="max-w-sm text-muted-foreground">
+          The page you are looking for does not exist or you may not have permission to
+          view it.
         </p>
       </div>
       <Button asChild>

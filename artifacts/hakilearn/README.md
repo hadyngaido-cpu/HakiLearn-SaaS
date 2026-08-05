@@ -14,19 +14,19 @@ HakiLearn diagnoses, differentiates, and supports learner literacy at the right 
 
 ## Tech stack
 
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 15 (App Router) |
-| Language | TypeScript 5 (strict + noUncheckedIndexedAccess) |
-| Styling | Tailwind CSS v3 + shadcn/ui |
-| State | TanStack Query v5 |
-| Forms | React Hook Form + Zod |
-| Backend | Supabase (PostgreSQL + Auth + Storage + RLS) |
-| Unit tests | Vitest v2 + React Testing Library |
-| E2E tests | Playwright |
-| Linting | ESLint (Next.js config) + Prettier |
-| Git hooks | Husky + lint-staged |
-| Deployment | Vercel |
+| Layer      | Technology                                       |
+| ---------- | ------------------------------------------------ |
+| Framework  | Next.js 15 (App Router)                          |
+| Language   | TypeScript 5 (strict + noUncheckedIndexedAccess) |
+| Styling    | Tailwind CSS v3 + shadcn/ui                      |
+| State      | TanStack Query v5                                |
+| Forms      | React Hook Form + Zod                            |
+| Backend    | Supabase (PostgreSQL + Auth + Storage + RLS)     |
+| Unit tests | Vitest v2 + React Testing Library                |
+| E2E tests  | Playwright                                       |
+| Linting    | ESLint (Next.js config) + Prettier               |
+| Git hooks  | Husky + lint-staged                              |
+| Deployment | Vercel                                           |
 
 ---
 
@@ -141,28 +141,28 @@ artifacts/hakilearn/
 
 ## Domain map
 
-| Domain | Tier | Build Pack |
-|---|---|---|
-| `tenant` | Core | BP-002 |
-| `auth` | Core | BP-002 |
-| `learner` | Core | BP-003 |
-| `teacher` | Core | BP-003 |
-| `school-admin` | Core | BP-003 |
-| `platform-admin` | Core | BP-003 |
-| `diagnostic` | Engine | BP-004 |
-| `screening` | Engine | BP-004 |
-| `reading-level` | Engine | BP-005 |
-| `mastery-gate` | Engine | BP-005 |
-| `curriculum` | Content | BP-006 |
-| `content` | Content | BP-006 |
-| `assignment` | Workflow | BP-007 |
-| `progress` | Workflow | BP-007 |
-| `notification` | Support | BP-008 |
-| `report` | Support | BP-008 |
-| `gamification` | Extension | BP-009 |
-| `offline-sync` | Extension | BP-002 |
-| `professional-learning` | Extension | BP-010 |
-| `billing` | Platform | BP-011 |
+| Domain                  | Tier      | Build Pack |
+| ----------------------- | --------- | ---------- |
+| `tenant`                | Core      | BP-002     |
+| `auth`                  | Core      | BP-002     |
+| `learner`               | Core      | BP-003     |
+| `teacher`               | Core      | BP-003     |
+| `school-admin`          | Core      | BP-003     |
+| `platform-admin`        | Core      | BP-003     |
+| `diagnostic`            | Engine    | BP-004     |
+| `screening`             | Engine    | BP-004     |
+| `reading-level`         | Engine    | BP-005     |
+| `mastery-gate`          | Engine    | BP-005     |
+| `curriculum`            | Content   | BP-006     |
+| `content`               | Content   | BP-006     |
+| `assignment`            | Workflow  | BP-007     |
+| `progress`              | Workflow  | BP-007     |
+| `notification`          | Support   | BP-008     |
+| `report`                | Support   | BP-008     |
+| `gamification`          | Extension | BP-009     |
+| `offline-sync`          | Extension | BP-002     |
+| `professional-learning` | Extension | BP-010     |
+| `billing`               | Platform  | BP-011     |
 
 ---
 
@@ -170,12 +170,12 @@ artifacts/hakilearn/
 
 Exactly four roles are supported. No other roles exist.
 
-| Role | Scope | Description |
-|---|---|---|
-| `platform_admin` | Cross-tenant | 5MiMu operations team |
-| `school_admin` | Single tenant | Per-school configuration and reporting |
-| `teacher` | Classes within school | Teaching, assessment, intervention |
-| `learner` | Own profile | Learning activities and progress |
+| Role             | Scope                 | Description                            |
+| ---------------- | --------------------- | -------------------------------------- |
+| `platform_admin` | Cross-tenant          | 5MiMu operations team                  |
+| `school_admin`   | Single tenant         | Per-school configuration and reporting |
+| `teacher`        | Classes within school | Teaching, assessment, intervention     |
+| `learner`        | Own profile           | Learning activities and progress       |
 
 ---
 
@@ -191,19 +191,19 @@ Exactly four roles are supported. No other roles exist.
 
 ## Build packs
 
-| Pack | Scope |
-|---|---|
+| Pack          | Scope                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **BP-001** ✅ | Foundation: Next.js, Tailwind, shadcn/ui, TanStack Query, Supabase wrappers, Vitest, Playwright, route scaffolding |
-| **BP-002** | Auth: Supabase Auth, middleware, session, invite flow |
-| **BP-003** | Multi-tenant data model: school, user, role, RLS policies |
-| **BP-004** | Diagnostic engine: screening, item delivery, response capture |
-| **BP-005** | Mastery & reading levels: gates, band assignment, intervention triggers |
-| **BP-006** | Curriculum & teacher workflow: class management, assignments, dashboard |
-| **BP-007** | Learner portal & progress tracking |
-| **BP-008** | Notifications & reports |
-| **BP-009** | Gamification |
-| **BP-010** | Professional learning |
-| **BP-011** | Billing & platform admin |
+| **BP-002**    | Auth: Supabase Auth, middleware, session, invite flow                                                              |
+| **BP-003**    | Multi-tenant data model: school, user, role, RLS policies                                                          |
+| **BP-004**    | Diagnostic engine: screening, item delivery, response capture                                                      |
+| **BP-005**    | Mastery & reading levels: gates, band assignment, intervention triggers                                            |
+| **BP-006**    | Curriculum & teacher workflow: class management, assignments, dashboard                                            |
+| **BP-007**    | Learner portal & progress tracking                                                                                 |
+| **BP-008**    | Notifications & reports                                                                                            |
+| **BP-009**    | Gamification                                                                                                       |
+| **BP-010**    | Professional learning                                                                                              |
+| **BP-011**    | Billing & platform admin                                                                                           |
 
 ---
 

@@ -24,10 +24,7 @@ interface ErrorBoundaryState {
  * route segments. Use this component for finer-grained protection of
  * individual widgets or panels.
  */
-export class ErrorBoundary extends Component<
-  ErrorBoundaryProps,
-  ErrorBoundaryState
-> {
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props)
     this.state = { hasError: false, error: null }
