@@ -26,7 +26,7 @@ export type RoleKey = 'platform_admin' | 'school_admin' | 'teacher' | 'learner'
 
 // ─── Table row shapes ─────────────────────────────────────────────────────────
 
-export interface OrganizationRow {
+export type OrganizationRow = {
   id: Uuid
   name: string
   slug: string
@@ -38,7 +38,7 @@ export interface OrganizationRow {
   deleted_at: Timestamptz | null
 }
 
-export interface SchoolRow {
+export type SchoolRow = {
   id: Uuid
   organization_id: Uuid
   name: string
@@ -51,7 +51,7 @@ export interface SchoolRow {
   deleted_at: Timestamptz | null
 }
 
-export interface UserProfileRow {
+export type UserProfileRow = {
   id: Uuid
   organization_id: Uuid
   full_name: string | null
@@ -66,13 +66,13 @@ export interface UserProfileRow {
   deleted_at: Timestamptz | null
 }
 
-export interface RoleRow {
+export type RoleRow = {
   key: RoleKey
   description: string
   is_platform_scoped: boolean
 }
 
-export interface UserRoleAssignmentRow {
+export type UserRoleAssignmentRow = {
   id: Uuid
   user_id: Uuid
   organization_id: Uuid
@@ -87,7 +87,7 @@ export interface UserRoleAssignmentRow {
   deleted_at: Timestamptz | null
 }
 
-export interface SchoolMembershipRow {
+export type SchoolMembershipRow = {
   id: Uuid
   user_id: Uuid
   organization_id: Uuid
@@ -108,21 +108,21 @@ export interface SchoolMembershipRow {
 // These types describe the *logical* writable surface; RLS and column
 // privileges are the real enforcement.
 
-export interface OrganizationInsert {
+export type OrganizationInsert = {
   id?: Uuid
   name: string
   slug: string
   is_active?: boolean
 }
 
-export interface OrganizationUpdate {
+export type OrganizationUpdate = {
   name?: string
   slug?: string
   is_active?: boolean
   deleted_at?: Timestamptz | null
 }
 
-export interface SchoolInsert {
+export type SchoolInsert = {
   id?: Uuid
   organization_id: Uuid
   name: string
@@ -130,7 +130,7 @@ export interface SchoolInsert {
   is_active?: boolean
 }
 
-export interface SchoolUpdate {
+export type SchoolUpdate = {
   name?: string
   slug?: string
   is_active?: boolean
@@ -141,18 +141,18 @@ export interface SchoolUpdate {
  * The ONLY columns an ordinary authenticated user may update on their own
  * profile. Enforced by column-level privileges in migration 0006.
  */
-export interface UserProfileUpdate {
+export type UserProfileUpdate = {
   full_name?: string | null
   phone?: string | null
 }
 
-export interface UserRoleAssignmentRow_SelectOnly extends UserRoleAssignmentRow {
+export type UserRoleAssignmentRow_SelectOnly = UserRoleAssignmentRow & {
   /** Marker: authenticated callers cannot insert/update this table directly;
    *  use the assign_role / revoke_role RPCs. */
   readonly __selectOnly?: true
 }
 
-export interface SchoolMembershipRow_SelectOnly extends SchoolMembershipRow {
+export type SchoolMembershipRow_SelectOnly = SchoolMembershipRow & {
   /** Marker: authenticated callers cannot insert/update this table directly;
    *  use the add_school_membership / set_membership_active RPCs. */
   readonly __selectOnly?: true
@@ -160,7 +160,7 @@ export interface SchoolMembershipRow_SelectOnly extends SchoolMembershipRow {
 
 // ─── RPC signatures ───────────────────────────────────────────────────────────
 
-export interface DatabaseFunctions {
+export type DatabaseFunctions = {
   assign_role: {
     Args: { target_user_id: Uuid; p_role_key: RoleKey; p_school_id?: Uuid | null }
     Returns: Uuid
@@ -192,45 +192,128 @@ export interface DatabaseFunctions {
 }
 
 // ─── Supabase-style Database type ─────────────────────────────────────────────
+//
+// Shape conforms to supabase-js v2.112+ GenericSchema: every table declares
+// its `Relationships` (foreign keys, used to type embedded selects like
+// `organizations(name)`), and the schema declares `Views`.
 
-export interface Database {
+export type Database = {
   public: {
     Tables: {
       organizations: {
         Row: OrganizationRow
         Insert: OrganizationInsert
         Update: OrganizationUpdate
+        Relationships: []
       }
       schools: {
         Row: SchoolRow
         Insert: SchoolInsert
         Update: SchoolUpdate
+        Relationships: [
+          {
+            foreignKeyName: 'schools_organization_id_fkey'
+            columns: ['organization_id']
+            isOneToOne: false
+            referencedRelation: 'organizations'
+            referencedColumns: ['id']
+          },
+        ]
       }
       user_profiles: {
         Row: UserProfileRow
         // No authenticated Insert path (provisioning is controlled).
         Insert: never
         Update: UserProfileUpdate
+        Relationships: [
+          {
+            foreignKeyName: 'user_profiles_organization_id_fkey'
+            columns: ['organization_id']
+            isOneToOne: false
+            referencedRelation: 'organizations'
+            referencedColumns: ['id']
+          },
+        ]
       }
       roles: {
         Row: RoleRow
         Insert: never
         Update: never
+        Relationships: []
       }
       user_role_assignments: {
         Row: UserRoleAssignmentRow
         Insert: never
         Update: never
+        Relationships: [
+          {
+            foreignKeyName: 'user_role_assignments_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'user_profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'user_role_assignments_organization_id_fkey'
+            columns: ['organization_id']
+            isOneToOne: false
+            referencedRelation: 'organizations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'user_role_assignments_role_key_fkey'
+            columns: ['role_key']
+            isOneToOne: false
+            referencedRelation: 'roles'
+            referencedColumns: ['key']
+          },
+          {
+            foreignKeyName: 'user_role_assignments_school_id_fkey'
+            columns: ['school_id']
+            isOneToOne: false
+            referencedRelation: 'schools'
+            referencedColumns: ['id']
+          },
+        ]
       }
       school_memberships: {
         Row: SchoolMembershipRow
         Insert: never
         Update: never
+        Relationships: [
+          {
+            foreignKeyName: 'school_memberships_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'user_profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'school_memberships_organization_id_fkey'
+            columns: ['organization_id']
+            isOneToOne: false
+            referencedRelation: 'organizations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'school_memberships_school_id_fkey'
+            columns: ['school_id']
+            isOneToOne: false
+            referencedRelation: 'schools'
+            referencedColumns: ['id']
+          },
+        ]
       }
+    }
+    Views: {
+      [_ in never]: never
     }
     Functions: DatabaseFunctions
     Enums: {
       role_key: RoleKey
+    }
+    CompositeTypes: {
+      [_ in never]: never
     }
   }
 }

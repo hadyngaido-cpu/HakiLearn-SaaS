@@ -40,9 +40,9 @@ export default async function NavShell() {
     .limit(1)
     .single()
 
-  const roleKey = (roleData as any)?.roles?.key as UserRole
+  const roleKey = roleData?.roles?.key as UserRole
   const roleLabel = roleKey ? ROLE_LABEL[roleKey] : 'Unknown'
-  const profileData = profile as any
+  const profileData = profile
 
   return (
     <aside className="fixed left-0 top-0 flex h-screen w-60 flex-col bg-[#0A1929]">

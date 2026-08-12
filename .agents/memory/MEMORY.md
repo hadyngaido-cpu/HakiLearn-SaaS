@@ -1,3 +1,4 @@
 - [Playwright Nix deps](playwright-nix-deps.md) — Chromium headless shell needs ~22 Nix system packages; install them before first E2E run.
 - [HakiLearn BP-001 vitest version](hakilearn-vitest.md) — Vitest v2 not in Replit registry; use v3 (^3.0.0).
 - [HakiLearn DB testing](hakilearn-db-testing.md) — test Supabase migrations on Replit's plain Postgres via a test-only auth/roles shim; RLS helpers need EXECUTE for `authenticated`; deny = permission-denied not 0 rows.
+- [Supabase Database type shape](supabase-database-type.md) — hand-authored Database types must be `type` aliases with Relationships/Views, or every query infers `never`.

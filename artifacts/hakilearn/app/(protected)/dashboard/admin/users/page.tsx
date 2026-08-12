@@ -42,7 +42,9 @@ export default async function UsersPage() {
                 const role = roleMap.get(user.id)
                 return (
                   <tr key={user.id} className="border-b border-[#E4E6EB] last:border-0">
-                    <td className="py-3 font-medium text-[#1C1E21]">{user.full_name || '—'}</td>
+                    <td className="py-3 font-medium text-[#1C1E21]">
+                      {user.full_name || '—'}
+                    </td>
                     <td className="py-3 text-[#65676B]">{user.email}</td>
                     <td className="py-3">
                       {role ? (
@@ -51,9 +53,7 @@ export default async function UsersPage() {
                         '—'
                       )}
                     </td>
-                    <td className="py-3 text-[#65676B]">
-                      {(role?.schools as any)?.name ?? '—'}
-                    </td>
+                    <td className="py-3 text-[#65676B]">{role?.schools?.name ?? '—'}</td>
                     <td className="py-3">
                       <Badge variant={user.is_active ? 'active' : 'inactive'}>
                         {user.is_active ? 'Active' : 'Inactive'}

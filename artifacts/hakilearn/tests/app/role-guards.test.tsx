@@ -21,6 +21,17 @@ vi.mock('@/lib/auth/get-user-role', () => ({
   getUserRole: vi.fn(),
 }))
 
+// The admin dashboard also fetches stat counts after its role guard passes.
+// Stub the server Supabase client so rendering outside a request scope
+// (no cookies()) doesn't throw — guard behaviour is what's under test.
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi.fn(async () => ({
+    from: () => ({
+      select: async () => ({ count: 0 }),
+    }),
+  })),
+}))
+
 import { redirect } from 'next/navigation'
 import { getUserRole } from '@/lib/auth/get-user-role'
 import AdminDashboard from '@/app/(protected)/dashboard/admin/page'

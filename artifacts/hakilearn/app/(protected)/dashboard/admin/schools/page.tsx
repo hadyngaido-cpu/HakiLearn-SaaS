@@ -23,7 +23,9 @@ export default async function SchoolsPage() {
             <thead>
               <tr className="border-b border-[#E4E6EB]">
                 <th className="pb-3 text-left font-medium text-[#65676B]">Name</th>
-                <th className="pb-3 text-left font-medium text-[#65676B]">Organization</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">
+                  Organization
+                </th>
                 <th className="pb-3 text-left font-medium text-[#65676B]">Slug</th>
                 <th className="pb-3 text-left font-medium text-[#65676B]">Status</th>
                 <th className="pb-3 text-left font-medium text-[#65676B]">Created</th>
@@ -33,7 +35,7 @@ export default async function SchoolsPage() {
               {schools?.map((school) => (
                 <tr key={school.id} className="border-b border-[#E4E6EB] last:border-0">
                   <td className="py-3 font-medium text-[#1C1E21]">{school.name}</td>
-                  <td className="py-3 text-[#65676B]">{(school.organizations as any)?.name}</td>
+                  <td className="py-3 text-[#65676B]">{school.organizations?.name}</td>
                   <td className="py-3 text-[#65676B]">{school.slug}</td>
                   <td className="py-3">
                     <Badge variant={school.is_active ? 'active' : 'inactive'}>

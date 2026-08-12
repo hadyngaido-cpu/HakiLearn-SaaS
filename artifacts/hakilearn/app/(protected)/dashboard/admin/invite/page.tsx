@@ -19,10 +19,7 @@ export default async function InvitePage() {
   async function handleInvite(formData: FormData) {
     'use server'
     const role = formData.get('role') as
-      | 'platform_admin'
-      | 'school_admin'
-      | 'teacher'
-      | 'learner'
+      'platform_admin' | 'school_admin' | 'teacher' | 'learner'
     const schoolId = formData.get('school_id') as string
     const orgId = formData.get('organization_id') as string
 
@@ -38,7 +35,9 @@ export default async function InvitePage() {
   return (
     <div className="max-w-lg">
       <h1 className="text-2xl font-bold text-[#1C1E21]">Invite User</h1>
-      <p className="mt-1 text-sm text-[#65676B]">Send an invitation email to a new user.</p>
+      <p className="mt-1 text-sm text-[#65676B]">
+        Send an invitation email to a new user.
+      </p>
       <Card className="mt-6">
         <CardHeader>
           <h2 className="font-medium text-[#1C1E21]">User details</h2>
