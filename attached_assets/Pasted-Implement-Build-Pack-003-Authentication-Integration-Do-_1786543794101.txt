@@ -1,0 +1,347 @@
+Implement Build Pack 003: Authentication Integration. Do not modify BP-001 or BP-002 files except where strictly required. Do not explore or make decisions — follow these exact instructions.
+
+Step 1 — Verify environment
+Confirm these secrets exist in the environment. If either is missing, stop and report which one is missing:
+
+NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+Step 2 — Install dependency
+From artifacts/hakilearn:
+
+bash
+pnpm add @supabase/ssr
+
+Step 3 — Create migration
+Create artifacts/hakilearn/supabase/migrations/0009_auth_provisioning_trigger.sql:
+
+sql
+-- Auth provisioning trigger
+-- When a new auth.users record is created, automatically create a user_profiles record.
+-- organization_id is read from raw_user_meta_data supplied at invite time.
+-- If organization_id is missing or invalid, the insert is rejected.
+
+CREATE OR REPLACE FUNCTION private.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = private, public, pg_catalog
+AS $$
+DECLARE
+  v_organization_id uuid;
+BEGIN
+  v_organization_id := (NEW.raw_user_meta_data->>'organization_id')::uuid;
+
+  IF v_organization_id IS NULL THEN
+    RAISE EXCEPTION 'organization_id is required in user metadata';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.organizations WHERE id = v_organization_id AND is_active = true
+  ) THEN
+    RAISE EXCEPTION 'organization % does not exist or is inactive', v_organization_id;
+  END IF;
+
+  INSERT INTO public.user_profiles (
+    id,
+    organization_id,
+    full_name,
+    email,
+    is_active,
+    created_by,
+    updated_by
+  ) VALUES (
+    NEW.id,
+    v_organization_id,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
+    NEW.email,
+    true,
+    NEW.id,
+    NEW.id
+  );
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION private.handle_new_user() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION private.handle_new_user() FROM anon;
+REVOKE EXECUTE ON FUNCTION private.handle_new_user() FROM authenticated;
+
+CREATE OR REPLACE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION private.handle_new_user();
+
+Push this migration:
+
+bash
+cd artifacts/hakilearn && npx supabase db push
+
+Stop and report if push fails.
+
+Step 4 — Create Supabase clients
+
+Create artifacts/hakilearn/lib/supabase/server.ts (replace if exists):
+
+typescript
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+import type { Database } from '@/lib/database/types'
+
+export async function createClient() {
+  const cookieStore = await cookies()
+  return createServerClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll()
+        },
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            )
+          } catch {
+            // Called from Server Component — middleware handles refresh
+          }
+        },
+      },
+    }
+  )
+}
+
+Create artifacts/hakilearn/lib/supabase/client.ts (replace if exists):
+
+typescript
+import { createBrowserClient } from '@supabase/ssr'
+import type { Database } from '@/lib/database/types'
+
+export function createClient() {
+  return createBrowserClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+}
+
+Create artifacts/hakilearn/lib/supabase/middleware.ts:
+
+typescript
+import { createServerClient } from '@supabase/ssr'
+import { NextResponse, type NextRequest } from 'next/server'
+import type { Database } from '@/lib/database/types'
+
+export async function updateSession(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request })
+
+  const supabase = createServerClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll()
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          )
+          supabaseResponse = NextResponse.next({ request })
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          )
+        },
+      },
+    }
+  )
+
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const isAuthRoute = request.nextUrl.pathname.startsWith('/login')
+  const isProtectedRoute = !isAuthRoute && request.nextUrl.pathname !== '/'
+
+  if (!user && isProtectedRoute) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    return NextResponse.redirect(url)
+  }
+
+  if (user && isAuthRoute) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
+  return supabaseResponse
+}
+
+Step 5 — Create Next.js middleware
+
+Create artifacts/hakilearn/middleware.ts:
+
+typescript
+import { type NextRequest } from 'next/server'
+import { updateSession } from '@/lib/supabase/middleware'
+
+export async function middleware(request: NextRequest) {
+  return updateSession(request)
+}
+
+export const config = {
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+  ],
+}
+
+Step 6 — Create auth UI
+
+Create artifacts/hakilearn/app/(auth)/login/page.tsx:
+
+typescript
+import { login } from './actions'
+
+export default function LoginPage() {
+  return (
+    <main className="flex min-h-screen items-center justify-center">
+      <div className="w-full max-w-sm space-y-6 p-8">
+        <h1 className="text-2xl font-semibold tracking-tight">HakiLearn</h1>
+        <form className="space-y-4">
+          <div className="space-y-2">
+            <label htmlFor="email" className="text-sm font-medium">
+              Email
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              className="w-full rounded-md border px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="password" className="text-sm font-medium">
+              Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              className="w-full rounded-md border px-3 py-2 text-sm"
+            />
+          </div>
+          <button
+            formAction={login}
+            className="w-full rounded-md bg-black px-3 py-2 text-sm font-medium text-white"
+          >
+            Sign in
+          </button>
+        </form>
+      </div>
+    </main>
+  )
+}
+
+Create artifacts/hakilearn/app/(auth)/login/actions.ts:
+
+typescript
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+
+export async function login(formData: FormData) {
+  const supabase = await createClient()
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email: formData.get('email') as string,
+    password: formData.get('password') as string,
+  })
+
+  if (error) {
+    redirect('/login?error=Invalid+credentials')
+  }
+
+  revalidatePath('/', 'layout')
+  redirect('/dashboard')
+}
+
+export async function logout() {
+  const supabase = await createClient()
+  await supabase.auth.signOut()
+  revalidatePath('/', 'layout')
+  redirect('/login')
+}
+
+Step 7 — Create protected layout and dashboard
+
+Create artifacts/hakilearn/app/(protected)/layout.tsx:
+
+typescript
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+
+export default async function ProtectedLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  return <>{children}</>
+}
+
+Create artifacts/hakilearn/app/(protected)/dashboard/page.tsx:
+
+typescript
+import { createClient } from '@/lib/supabase/server'
+import { logout } from '@/app/(auth)/login/actions'
+
+export default async function DashboardPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const { data: profile } = await supabase
+    .from('user_profiles')
+    .select('full_name, email, organization_id')
+    .eq('id', user!.id)
+    .single()
+
+  return (
+    <main className="p-8">
+      <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <p className="mt-2 text-sm text-gray-600">
+        Signed in as {profile?.email}
+      </p>
+      <form>
+        <button
+          formAction={logout}
+          className="mt-4 rounded-md border px-3 py-2 text-sm"
+        >
+          Sign out
+        </button>
+      </form>
+    </main>
+  )
+}
+
+Step 8 — Run verification
+From artifacts/hakilearn run these in sequence and report all output:
+
+bash
+pnpm format:check
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+
+Stop at first failure and report the exact error. Do not attempt fixes — report and stop.
