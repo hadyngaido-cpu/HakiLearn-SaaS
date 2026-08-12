@@ -1,0 +1,506 @@
+Implement Build Pack 002: Multi-Tenant Database Foundation.
+
+Use the completed and locked Build Pack 001 foundation as the base.
+
+Do not modify BP-001 architecture except where strictly required to integrate database types.
+
+## Objective
+
+Create the foundational Supabase PostgreSQL schema for strict multi-tenant isolation across HakiLearn.
+
+This Build Pack establishes the database authorization model before authentication is introduced.
+
+## Repository Verification
+
+Before making changes, print and verify:
+
+* current working directory
+* current Git branch
+* git status
+* Next.js version
+* React version
+* confirm no existing Supabase migrations are present
+* confirm no existing product database schema exists
+
+Abort if:
+
+* Next.js is not 15.x
+* React is not 19.x
+* prior BP-002 migrations already exist
+
+## Scope
+
+Create exactly these foundational entities:
+
+1. organizations
+2. schools
+3. user_profiles
+4. roles
+5. user_role_assignments
+6. school_memberships
+
+Approved roles only:
+
+* platform_admin
+* school_admin
+* teacher
+* learner
+
+Do not create additional roles.
+
+## Role Scope Model
+
+Use this model:
+
+* platform_admin
+
+  * platform-scoped
+  * school_id must be NULL
+  * assignable only by platform_admin
+
+* school_admin
+
+  * school-scoped
+  * school_id required
+  * assignable only by platform_admin
+
+* teacher
+
+  * school-scoped
+  * school_id required
+  * assignable by platform_admin or school_admin for a school they administer
+
+* learner
+
+  * school-scoped
+  * school_id required
+  * assignable by platform_admin or school_admin for a school they administer
+
+School-level authority must never be inferred from organization membership alone.
+
+## Tenancy Model
+
+Use:
+
+* organization_id
+* school_id
+
+Do not introduce tenant_id.
+
+Every tenant-owned table must include organization_id.
+
+School-scoped records must include school_id where appropriate.
+
+Enforce organization-school consistency at the database level.
+
+Prefer declarative constraints such as composite foreign keys over application-only validation.
+
+## Required Database Features
+
+Implement:
+
+* UUID primary keys
+* created_at
+* updated_at
+* created_by
+* updated_by
+* soft-delete fields where appropriate
+* is_active or equivalent where appropriate
+* foreign keys
+* composite foreign keys
+* indexes
+* filtered unique indexes where needed
+* updated_at triggers
+* generated TypeScript database types
+* schema documentation
+
+## user_profiles Rules
+
+user_profiles must map 1:1 to auth.users.
+
+Supabase Auth is the source of truth for authentication identity.
+
+Include only fields needed for the current foundation.
+
+Recommended profile fields:
+
+* id
+* organization_id
+* full_name
+* email
+* phone
+* is_active
+* created_at
+* updated_at
+* created_by
+* updated_by
+* deleted_at
+
+Do not add educational profile fields yet.
+
+## Profile Field Permissions
+
+Ordinary authenticated users may update only:
+
+* full_name
+* phone
+
+Do not allow direct authenticated UPDATE on:
+
+* id
+* organization_id
+* email
+* is_active
+* created_at
+* updated_at
+* created_by
+* updated_by
+* deleted_at
+
+Use column-level privileges and controlled functions where appropriate.
+
+## Email Rules
+
+user_profiles.email is system-managed.
+
+Do not allow users or school admins to edit it directly.
+
+Supabase Auth will be the source of truth.
+
+Do not expose a helper function that allows authenticated users to query arbitrary auth.users emails.
+
+If an internal helper is required:
+
+* use SECURITY DEFINER
+* pin search_path
+* revoke EXECUTE from PUBLIC
+* revoke EXECUTE from anon
+* revoke EXECUTE from authenticated
+
+## Audit Field Rules
+
+On INSERT:
+
+* created_at = now()
+* updated_at = now()
+* created_by = auth.uid()
+* updated_by = auth.uid()
+
+On UPDATE:
+
+* updated_at = now()
+* updated_by = auth.uid()
+
+Do not trust client-supplied audit values.
+
+Audit fields must not be directly editable through the ordinary authenticated table API.
+
+## Soft Delete Rules
+
+deleted_at must not be directly writable by authenticated users.
+
+Provide controlled operations where necessary.
+
+For user_profiles create:
+
+* soft_delete_user_profile(target_user_id uuid)
+* restore_user_profile(target_user_id uuid)
+
+Current rules:
+
+* only platform_admin may soft-delete or restore
+* users may not soft-delete themselves
+* functions must validate auth.uid()
+* functions must validate caller role
+* functions must validate target existence
+* functions must use SECURITY DEFINER
+* functions must use pinned search_path
+* functions must not disable triggers
+* functions must not use custom session variables as a security boundary
+
+## Active Status Rules
+
+Create a controlled function:
+
+set_user_active_status(target_user_id uuid, new_status boolean)
+
+Rules:
+
+* platform_admin may change status
+* school_admin may change status only for users in schools they actively administer
+* non-platform admins may not change their own status
+* no direct authenticated UPDATE on is_active
+
+## Row Level Security
+
+Enable RLS on every application table.
+
+Anonymous users:
+
+* no access
+
+platform_admin:
+
+* may access all organizations and schools
+* may access all profiles and role assignments
+
+school_admin:
+
+* may access only schools they actively administer
+* may access profiles only for users with active membership in those schools
+* may assign teacher and learner roles only within schools they administer
+* may not assign school_admin
+* may not assign platform_admin
+* may not grant authority outside their school
+
+teacher:
+
+* may access only schools where they have active membership
+* user_profiles access is least privilege: own profile only until class assignments are implemented
+
+learner:
+
+* may access only their own profile
+* may not read other learners, teachers, or admins
+
+No organization-wide read access may substitute for school-level authorization.
+
+## Role Assignment Security
+
+Prevent:
+
+* self role assignment
+* self membership creation
+* privilege escalation
+* school_admin assigning school_admin
+* school_admin assigning platform_admin
+* teacher assigning roles
+* learner assigning roles
+* cross-school role assignment
+* role assignment to a user without active membership in the target school
+
+Enforce at the database level.
+
+Do not rely only on frontend logic.
+
+## School Membership Rules
+
+school_memberships must contain:
+
+* user_id
+* organization_id
+* school_id
+* active/inactive state
+* created_at
+* updated_at
+* created_by
+* updated_by
+* deleted_at where appropriate
+
+Enforce:
+
+school_memberships(school_id, organization_id)
+→ schools(id, organization_id)
+
+A mismatched organization_id must fail.
+
+Do not silently correct malformed writes.
+
+Inactive or soft-deleted memberships must grant no access.
+
+Users may not create, reactivate, or modify their own membership.
+
+## SECURITY DEFINER Rules
+
+Every SECURITY DEFINER function must:
+
+* have a pinned search_path
+* expose only the minimum required operation
+* revoke access from anon unless explicitly needed
+* avoid broad data-return helpers
+* independently validate auth.uid() and caller authorization where applicable
+
+Application RPCs must never:
+
+* DISABLE TRIGGER
+* ENABLE TRIGGER
+* use spoofable custom GUC/session flags as authorization
+* rely on client-side role checks
+
+## Required RLS Helper Functions
+
+Create only helpers genuinely needed for policy readability and performance, such as:
+
+* get_user_organization_ids()
+* get_user_school_ids()
+* has_role(text)
+* has_role_in_org(text, uuid)
+* has_role_in_school(text, uuid)
+* is_platform_admin()
+* is_school_admin_for_school(uuid)
+* is_admin_for_users_school(uuid)
+
+Do not create dead or unused authorization helpers.
+
+## Required Tests
+
+Create realistic adversarial database tests using multiple identities.
+
+At minimum create:
+
+* 2 organizations
+* 3 schools
+* 2 school admins
+* 2 teachers
+* 2 learners
+* active memberships
+* inactive memberships
+* soft-deleted memberships
+
+Test:
+
+A. School Admin A cannot read or modify School B without assignment.
+
+B. Teacher A cannot access another school in the same organization without membership.
+
+C. Teacher A cannot access another organization.
+
+D. Learner A can read only their own profile.
+
+E. Learner A cannot read Learner B in the same school.
+
+F. Learner cannot read teacher or administrator profiles.
+
+G. Teacher sees only their own profile until class assignments exist.
+
+H. School admin cannot grant platform_admin.
+
+I. School admin cannot grant school_admin.
+
+J. Teacher cannot create role assignments.
+
+K. Learner cannot create role assignments.
+
+L. User cannot assign a role to themselves.
+
+M. User cannot create their own membership.
+
+N. User cannot reactivate or update their own membership.
+
+O. Inactive membership provides no school access.
+
+P. Soft-deleted membership provides no school access.
+
+Q. Mismatched school_id and organization_id fails.
+
+R. School Admin for School 1 cannot assign teacher or learner authority for School 2.
+
+S. School admin cannot assign a role to a user without active membership in that school.
+
+T. Ordinary user cannot change organization_id.
+
+U. Ordinary user cannot change email.
+
+V. Ordinary user cannot change is_active directly.
+
+W. Ordinary user cannot change audit fields.
+
+X. Ordinary user can update full_name and phone.
+
+Y. Platform admin cannot directly update protected columns through the ordinary table API.
+
+Z. Platform admin can soft-delete and restore another profile through the approved RPCs.
+
+AA. Platform admin cannot soft-delete themselves.
+
+AB. Authorized school_admin can use set_user_active_status for a user in their school.
+
+AC. Unauthorized callers cannot use protected RPC operations successfully.
+
+AD. Anonymous access is denied.
+
+AE. Platform admin can access all intended data.
+
+AF. No RPC contains DISABLE TRIGGER or ENABLE TRIGGER.
+
+AG. No custom session/GUC flag is used as an authorization bypass.
+
+## Database Security Audit
+
+Run available Supabase security advisors or equivalent checks.
+
+For every warning:
+
+* explain it
+* classify whether it is intentional
+* remediate it where appropriate
+
+Do not dismiss security warnings without justification.
+
+## Do Not Build
+
+Do not implement:
+
+* @supabase/ssr
+* authentication UI
+* login
+* password reset
+* middleware
+* session handling
+* learner PIN
+* public signup
+* academic years
+* terms
+* grades
+* classes
+* subjects
+* roster import
+* diagnostics
+* mastery
+* interventions
+* AI
+* gamification
+* reporting
+* offline sync
+* audit-log product feature
+* production seed data
+
+Development test fixtures must remain separate from production migrations.
+
+## App Verification
+
+After database work, ensure BP-001 still passes:
+
+* pnpm format:check
+* pnpm typecheck
+* pnpm lint
+* pnpm test
+* pnpm build
+* pnpm test:e2e
+
+Also run all database tests.
+
+## Completion Report
+
+Return:
+
+A. Repository verification
+B. ERD summary
+C. Migration files created
+D. Tables and columns
+E. Constraints and indexes
+F. Role-scope model
+G. RLS policies
+H. Helper functions
+I. RPC functions and privileges
+J. Column-level privileges
+K. Exact adversarial database test results
+L. Security advisor findings
+M. Generated TypeScript database types
+N. Exact application verification results
+O. Known limitations
+P. Recommended Build Pack 003
+
+Do not begin Build Pack 003.
+
+Do not claim completion unless every required database and application test passes.

@@ -22,11 +22,18 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- HakiLearn app: `artifacts/hakilearn` (Next.js 15 / React 19).
+- Database schema source of truth: `artifacts/hakilearn/supabase/migrations/` (numbered SQL). Human docs: `artifacts/hakilearn/supabase/SCHEMA.md`.
+- Generated DB TypeScript types: `artifacts/hakilearn/lib/database/types.ts` (kept in lockstep with migrations).
+- DB tests + security-advisor checks: `artifacts/hakilearn/supabase/tests/` (`pnpm --filter @workspace/hakilearn run test:db`).
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- HakiLearn multi-tenancy uses `organization_id` + `school_id` (no `tenant_id`); org/school consistency is enforced by composite foreign keys, not app code.
+- School-level authority is never inferred from organization membership — only active, non-deleted `school_memberships` / `user_role_assignments` grant access.
+- All privileged mutation (role assignment, membership, active-status, soft-delete/restore) goes through SECURITY DEFINER RPCs in `public`; RLS helper functions live in the non-exposed `private` schema.
+- Protected columns (email, is_active, org, audit, deleted_at) are locked via column-level privileges; ordinary users may only UPDATE `full_name` and `phone`.
+- Supabase migrations are tested on Replit's plain Postgres via a test-only `auth`/roles shim (see `supabase/tests/harness/`); fixtures are separate from production migrations.
 
 ## Product
 
