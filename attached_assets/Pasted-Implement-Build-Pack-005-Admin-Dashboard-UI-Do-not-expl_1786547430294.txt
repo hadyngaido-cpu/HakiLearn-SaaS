@@ -1,0 +1,618 @@
+Implement Build Pack 005: Admin Dashboard UI. Do not explore or make decisions. Follow these exact instructions in order. Stop at first failure and report the exact error without attempting fixes.
+
+Design system (use throughout — no deviations):
+
+Primary: 
+#1877F2
+Sidebar background: 
+#0A1929
+Sidebar text: white
+Page background: 
+#F5F7FA
+Card background: white
+Border: 
+#E4E6EB
+Text primary: 
+#1C1E21
+Text secondary: 
+#65676B
+Success badge: bg-[#E7F3FF] text-[#1877F2]
+Inactive badge: bg-gray-100 text-gray-500
+Font: system-ui, -apple-system, sans-serif
+
+Step 1 — Verify secret
+Check SUPABASE_SERVICE_ROLE_KEY exists in environment. If missing print MISSING_SECRET: SUPABASE_SERVICE_ROLE_KEY and stop.
+
+Step 2 — Create shared UI components
+
+Create artifacts/hakilearn/components/ui/badge.tsx:
+
+typescript
+type BadgeProps = {
+  children: React.ReactNode
+  variant?: 'active' | 'inactive'
+}
+export function Badge({ children, variant = 'active' }: BadgeProps) {
+  const styles = {
+    active: 'bg-[#E7F3FF] text-[#1877F2]',
+    inactive: 'bg-gray-100 text-gray-500',
+  }
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[variant]}`}>
+      {children}
+    </span>
+  )
+}
+
+Create artifacts/hakilearn/components/ui/card.tsx:
+
+typescript
+export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`rounded-xl border border-[#E4E6EB] bg-white shadow-sm ${className}`}>
+      {children}
+    </div>
+  )
+}
+export function CardHeader({ children }: { children: React.ReactNode }) {
+  return <div className="border-b border-[#E4E6EB] px-6 py-4">{children}</div>
+}
+export function CardContent({ children }: { children: React.ReactNode }) {
+  return <div className="px-6 py-4">{children}</div>
+}
+
+Create artifacts/hakilearn/components/ui/button.tsx:
+
+typescript
+type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'secondary'
+}
+export function Button({ children, variant = 'primary', className = '', ...props }: ButtonProps) {
+  const styles = {
+    primary: 'bg-[#1877F2] text-white hover:bg-[#1664D9]',
+    secondary: 'bg-white text-[#1C1E21] border border-[#E4E6EB] hover:bg-gray-50',
+  }
+  return (
+    <button
+      className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${styles[variant]} ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+Create artifacts/hakilearn/components/ui/input.tsx:
+
+typescript
+export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      {...props}
+      className={`w-full rounded-lg border border-[#E4E6EB] bg-white px-3 py-2 text-sm text-[#1C1E21] placeholder:text-[#65676B] focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20 ${props.className ?? ''}`}
+    />
+  )
+}
+
+Create artifacts/hakilearn/components/ui/select.tsx:
+
+typescript
+export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      {...props}
+      className={`w-full rounded-lg border border-[#E4E6EB] bg-white px-3 py-2 text-sm text-[#1C1E21] focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20 ${props.className ?? ''}`}
+    />
+  )
+}
+
+Step 3 — Replace nav shell with styled sidebar
+
+Replace artifacts/hakilearn/components/nav-shell.tsx:
+
+typescript
+import Link from 'next/link'
+import { createClient } from '@/lib/supabase/server'
+import { logout } from '@/app/(auth)/login/actions'
+import type { UserRole } from '@/lib/auth/get-user-role'
+
+const ROLE_LABEL: Record<string, string> = {
+  platform_admin: 'Platform Admin',
+  school_admin: 'School Admin',
+  teacher: 'Teacher',
+  learner: 'Learner',
+}
+
+const NAV_LINKS = [
+  { href: '/dashboard/admin', label: 'Dashboard' },
+  { href: '/dashboard/admin/organizations', label: 'Organizations' },
+  { href: '/dashboard/admin/schools', label: 'Schools' },
+  { href: '/dashboard/admin/users', label: 'Users' },
+  { href: '/dashboard/admin/invite', label: 'Invite User' },
+]
+
+export default async function NavShell() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data: profile } = await supabase
+    .from('user_profiles')
+    .select('full_name, email')
+    .eq('id', user.id)
+    .single()
+
+  const { data: roleData } = await supabase
+    .from('user_role_assignments')
+    .select('roles(key)')
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+    .is('deleted_at', null)
+    .limit(1)
+    .single()
+
+  const roleKey = (roleData as any)?.roles?.key as UserRole
+  const roleLabel = roleKey ? ROLE_LABEL[roleKey] : 'Unknown'
+  const profileData = profile as any
+
+  return (
+    <aside className="fixed left-0 top-0 h-screen w-60 bg-[#0A1929] flex flex-col">
+      <div className="px-6 py-5 border-b border-white/10">
+        <span className="text-white font-bold text-lg">HakiLearn</span>
+      </div>
+      <nav className="flex-1 px-3 py-4 space-y-1">
+        {NAV_LINKS.map(link => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="flex items-center px-3 py-2 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+          >
+            {link.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="px-4 py-4 border-t border-white/10">
+        <div className="mb-1 text-sm font-medium text-white truncate">
+          {profileData?.full_name || profileData?.email}
+        </div>
+        <div className="mb-3 text-xs text-white/50">{roleLabel}</div>
+        <form>
+          <button
+            formAction={logout}
+            className="w-full rounded-lg bg-white/10 px-3 py-2 text-sm text-white hover:bg-white/20 transition-colors"
+          >
+            Sign out
+          </button>
+        </form>
+      </div>
+    </aside>
+  )
+}
+
+Step 4 — Update protected layout for sidebar
+
+Replace artifacts/hakilearn/app/(protected)/layout.tsx:
+
+typescript
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import NavShell from '@/components/nav-shell'
+
+export default async function ProtectedLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  return (
+    <div className="min-h-screen bg-[#F5F7FA]">
+      <NavShell />
+      <main className="ml-60 p-8">{children}</main>
+    </div>
+  )
+}
+
+Step 5 — Update login page with styling
+
+Replace artifacts/hakilearn/app/(auth)/login/page.tsx:
+
+typescript
+import { login } from './actions'
+
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>
+}) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#F5F7FA]">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 text-center">
+          <h1 className="text-2xl font-bold text-[#1C1E21]">HakiLearn</h1>
+          <p className="mt-1 text-sm text-[#65676B]">Sign in to your account</p>
+        </div>
+        <div className="rounded-xl border border-[#E4E6EB] bg-white p-8 shadow-sm">
+          <form className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="email" className="text-sm font-medium text-[#1C1E21]">
+                Email
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                className="w-full rounded-lg border border-[#E4E6EB] px-3 py-2 text-sm focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="password" className="text-sm font-medium text-[#1C1E21]">
+                Password
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                autoComplete="current-password"
+                className="w-full rounded-lg border border-[#E4E6EB] px-3 py-2 text-sm focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20"
+              />
+            </div>
+            <button
+              formAction={login}
+              className="w-full rounded-lg bg-[#1877F2] px-3 py-2.5 text-sm font-medium text-white hover:bg-[#1664D9] transition-colors"
+            >
+              Sign in
+            </button>
+          </form>
+        </div>
+        <p className="mt-4 text-center text-xs text-[#65676B]">
+          Access is by invitation only.
+        </p>
+      </div>
+    </main>
+  )
+}
+
+Step 6 — Admin dashboard home
+
+Replace artifacts/hakilearn/app/(protected)/dashboard/admin/page.tsx:
+
+typescript
+import { createClient } from '@/lib/supabase/server'
+import { Card, CardHeader, CardContent } from '@/components/ui/card'
+
+export default async function AdminDashboard() {
+  const supabase = await createClient()
+
+  const [{ count: orgCount }, { count: schoolCount }, { count: userCount }] = await Promise.all([
+    supabase.from('organizations').select('*', { count: 'exact', head: true }),
+    supabase.from('schools').select('*', { count: 'exact', head: true }),
+    supabase.from('user_profiles').select('*', { count: 'exact', head: true }),
+  ])
+
+  const stats = [
+    { label: 'Organizations', value: orgCount ?? 0 },
+    { label: 'Schools', value: schoolCount ?? 0 },
+    { label: 'Users', value: userCount ?? 0 },
+  ]
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-[#1C1E21]">Dashboard</h1>
+      <p className="mt-1 text-sm text-[#65676B]">HakiLearn platform overview</p>
+      <div className="mt-6 grid grid-cols-3 gap-4">
+        {stats.map(stat => (
+          <Card key={stat.label}>
+            <CardContent>
+              <p className="text-sm text-[#65676B]">{stat.label}</p>
+              <p className="mt-1 text-3xl font-bold text-[#1877F2]">{stat.value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+Step 7 — Organizations page
+
+Create artifacts/hakilearn/app/(protected)/dashboard/admin/organizations/page.tsx:
+
+typescript
+import Link from 'next/link'
+import { createClient } from '@/lib/supabase/server'
+import { Card, CardHeader, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+
+export default async function OrganizationsPage() {
+  const supabase = await createClient()
+  const { data: orgs } = await supabase
+    .from('organizations')
+    .select('id, name, slug, is_active, created_at')
+    .order('created_at', { ascending: false })
+
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[#1C1E21]">Organizations</h1>
+          <p className="mt-1 text-sm text-[#65676B]">{orgs?.length ?? 0} total</p>
+        </div>
+      </div>
+      <Card className="mt-6">
+        <CardContent>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[#E4E6EB]">
+                <th className="pb-3 text-left font-medium text-[#65676B]">Name</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Slug</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Status</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orgs?.map(org => (
+                <tr key={org.id} className="border-b border-[#E4E6EB] last:border-0">
+                  <td className="py-3 font-medium text-[#1C1E21]">{org.name}</td>
+                  <td className="py-3 text-[#65676B]">{org.slug}</td>
+                  <td className="py-3">
+                    <Badge variant={org.is_active ? 'active' : 'inactive'}>
+                      {org.is_active ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </td>
+                  <td className="py-3 text-[#65676B]">
+                    {new Date(org.created_at).toLocaleDateString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+Step 8 — Schools page
+
+Create artifacts/hakilearn/app/(protected)/dashboard/admin/schools/page.tsx:
+
+typescript
+import { createClient } from '@/lib/supabase/server'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+
+export default async function SchoolsPage() {
+  const supabase = await createClient()
+  const { data: schools } = await supabase
+    .from('schools')
+    .select('id, name, slug, is_active, created_at, organization_id, organizations(name)')
+    .order('created_at', { ascending: false })
+
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[#1C1E21]">Schools</h1>
+          <p className="mt-1 text-sm text-[#65676B]">{schools?.length ?? 0} total</p>
+        </div>
+      </div>
+      <Card className="mt-6">
+        <CardContent>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[#E4E6EB]">
+                <th className="pb-3 text-left font-medium text-[#65676B]">Name</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Organization</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Slug</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Status</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {schools?.map(school => (
+                <tr key={school.id} className="border-b border-[#E4E6EB] last:border-0">
+                  <td className="py-3 font-medium text-[#1C1E21]">{school.name}</td>
+                  <td className="py-3 text-[#65676B]">{(school.organizations as any)?.name}</td>
+                  <td className="py-3 text-[#65676B]">{school.slug}</td>
+                  <td className="py-3">
+                    <Badge variant={school.is_active ? 'active' : 'inactive'}>
+                      {school.is_active ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </td>
+                  <td className="py-3 text-[#65676B]">
+                    {new Date(school.created_at).toLocaleDateString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+Step 9 — Users page
+
+Create artifacts/hakilearn/app/(protected)/dashboard/admin/users/page.tsx:
+
+typescript
+import { createClient } from '@/lib/supabase/server'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+
+export default async function UsersPage() {
+  const supabase = await createClient()
+  const { data: users } = await supabase
+    .from('user_profiles')
+    .select('id, full_name, email, is_active, created_at, organization_id')
+    .order('created_at', { ascending: false })
+
+  const { data: roles } = await supabase
+    .from('user_role_assignments')
+    .select('user_id, role_key, school_id, schools(name)')
+    .eq('is_active', true)
+    .is('deleted_at', null)
+
+  const roleMap = new Map(roles?.map(r => [r.user_id, r]))
+
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[#1C1E21]">Users</h1>
+          <p className="mt-1 text-sm text-[#65676B]">{users?.length ?? 0} total</p>
+        </div>
+      </div>
+      <Card className="mt-6">
+        <CardContent>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[#E4E6EB]">
+                <th className="pb-3 text-left font-medium text-[#65676B]">Name</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Email</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Role</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">School</th>
+                <th className="pb-3 text-left font-medium text-[#65676B]">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users?.map(user => {
+                const role = roleMap.get(user.id)
+                return (
+                  <tr key={user.id} className="border-b border-[#E4E6EB] last:border-0">
+                    <td className="py-3 font-medium text-[#1C1E21]">{user.full_name || '—'}</td>
+                    <td className="py-3 text-[#65676B]">{user.email}</td>
+                    <td className="py-3">
+                      {role ? (
+                        <Badge variant="active">{role.role_key.replace('_', ' ')}</Badge>
+                      ) : '—'}
+                    </td>
+                    <td className="py-3 text-[#65676B]">
+                      {(role?.schools as any)?.name ?? '—'}
+                    </td>
+                    <td className="py-3">
+                      <Badge variant={user.is_active ? 'active' : 'inactive'}>
+                        {user.is_active ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+Step 10 — Invite user page
+
+Create artifacts/hakilearn/app/(protected)/dashboard/admin/invite/page.tsx:
+
+typescript
+import { createClient } from '@/lib/supabase/server'
+import { Card, CardHeader, CardContent } from '@/components/ui/card'
+import { inviteUser } from '@/lib/actions/invite-user'
+
+export default async function InvitePage() {
+  const supabase = await createClient()
+  const { data: schools } = await supabase
+    .from('schools')
+    .select('id, name, organization_id')
+    .eq('is_active', true)
+    .order('name')
+
+  const { data: orgs } = await supabase
+    .from('organizations')
+    .select('id, name')
+    .eq('is_active', true)
+    .order('name')
+
+  async function handleInvite(formData: FormData) {
+    'use server'
+    const role = formData.get('role') as 'platform_admin' | 'school_admin' | 'teacher' | 'learner'
+    const schoolId = formData.get('school_id') as string
+    const orgId = formData.get('organization_id') as string
+
+    await inviteUser({
+      email: formData.get('email') as string,
+      fullName: formData.get('full_name') as string,
+      organizationId: orgId,
+      role,
+      schoolId: schoolId || undefined,
+    })
+  }
+
+  return (
+    <div className="max-w-lg">
+      <h1 className="text-2xl font-bold text-[#1C1E21]">Invite User</h1>
+      <p className="mt-1 text-sm text-[#65676B]">Send an invitation email to a new user.</p>
+      <Card className="mt-6">
+        <CardHeader>
+          <h2 className="font-medium text-[#1C1E21]">User details</h2>
+        </CardHeader>
+        <CardContent>
+          <form action={handleInvite} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-[#1C1E21]">Full name</label>
+              <input name="full_name" required className="w-full rounded-lg border border-[#E4E6EB] px-3 py-2 text-sm focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-[#1C1E21]">Email</label>
+              <input name="email" type="email" required className="w-full rounded-lg border border-[#E4E6EB] px-3 py-2 text-sm focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-[#1C1E21]">Organization</label>
+              <select name="organization_id" required className="w-full rounded-lg border border-[#E4E6EB] px-3 py-2 text-sm focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20">
+                <option value="">Select organization</option>
+                {orgs?.map(org => (
+                  <option key={org.id} value={org.id}>{org.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-[#1C1E21]">Role</label>
+              <select name="role" required className="w-full rounded-lg border border-[#E4E6EB] px-3 py-2 text-sm focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20">
+                <option value="">Select role</option>
+                <option value="platform_admin">Platform Admin</option>
+                <option value="school_admin">School Admin</option>
+                <option value="teacher">Teacher</option>
+                <option value="learner">Learner</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-[#1C1E21]">School (required for non-platform roles)</label>
+              <select name="school_id" className="w-full rounded-lg border border-[#E4E6EB] px-3 py-2 text-sm focus:border-[#1877F2] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20">
+                <option value="">Select school</option>
+                {schools?.map(school => (
+                  <option key={school.id} value={school.id}>{school.name}</option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className="w-full rounded-lg bg-[#1877F2] px-3 py-2.5 text-sm font-medium text-white hover:bg-[#1664D9] transition-colors">
+              Send invitation
+            </button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+Step 11 — Run verification
+
+bash
+cd artifacts/hakilearn && pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build
+
+Stop at first failure. Report exact error. Do not attempt fixes.
+
+Report back Step 11 output only.
