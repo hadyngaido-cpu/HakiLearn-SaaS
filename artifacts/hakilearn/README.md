@@ -179,6 +179,23 @@ Exactly four roles are supported. No other roles exist.
 
 ---
 
+## Feature flags
+
+All flags default to `false`. Only the six approved flags are recognised — unknown `NEXT_PUBLIC_FEATURE_*` variables are silently ignored. Only the exact string `"true"` enables a flag; `"TRUE"`, `"1"`, `"yes"`, or any other value resolves to `false`.
+
+| Flag                   | Environment variable                        | Introduced |
+| ---------------------- | ------------------------------------------- | ---------- |
+| `offlineMode`          | `NEXT_PUBLIC_FEATURE_OFFLINE_MODE`          | BP-002     |
+| `aiRecommendations`    | `NEXT_PUBLIC_FEATURE_AI_RECOMMENDATIONS`    | BP-009     |
+| `analytics`            | `NEXT_PUBLIC_FEATURE_ANALYTICS`             | BP-008     |
+| `gamification`         | `NEXT_PUBLIC_FEATURE_GAMIFICATION`          | BP-007     |
+| `disciplinaryLiteracy` | `NEXT_PUBLIC_FEATURE_DISCIPLINARY_LITERACY` | BP-006     |
+| `contentStudio`        | `NEXT_PUBLIC_FEATURE_CONTENT_STUDIO`        | BP-010     |
+
+See `.env.example` for usage.
+
+---
+
 ## Security invariants
 
 1. **No public self-signup** — all accounts are created by invitation only.

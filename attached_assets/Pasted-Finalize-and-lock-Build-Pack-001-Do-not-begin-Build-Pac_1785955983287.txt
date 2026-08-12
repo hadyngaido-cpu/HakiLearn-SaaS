@@ -1,0 +1,96 @@
+Finalize and lock Build Pack 001.
+
+Do not begin Build Pack 002.
+
+Apply only these two changes:
+
+1. Disable browser-side Supabase authentication behavior for BP-001.
+
+In the Supabase browser client, set:
+
+auth: {
+  persistSession: false,
+  autoRefreshToken: false,
+  detectSessionInUrl: false,
+}
+
+Authentication behavior will be explicitly introduced in Build Pack 003.
+
+Do not install @supabase/ssr.
+Do not add cookies, sessions, token refresh, callback handling, or auth middleware.
+
+2. Replace wildcard feature-flag handling.
+
+Remove any generic NEXT_PUBLIC_FLAG_* discovery or open-ended environment-variable parsing.
+
+Create an explicit typed feature-flag configuration with these approved flags:
+
+- offlineMode
+- aiRecommendations
+- analytics
+- gamification
+- disciplinaryLiteracy
+- contentStudio
+
+Requirements:
+
+- All flags default to false.
+- Each flag maps to one explicitly named environment variable.
+- Unknown environment variables must not automatically become feature flags.
+- Parsing must be type-safe and tested.
+- No feature functionality should be implemented.
+
+Suggested environment-variable names:
+
+- NEXT_PUBLIC_FEATURE_OFFLINE_MODE
+- NEXT_PUBLIC_FEATURE_AI_RECOMMENDATIONS
+- NEXT_PUBLIC_FEATURE_ANALYTICS
+- NEXT_PUBLIC_FEATURE_GAMIFICATION
+- NEXT_PUBLIC_FEATURE_DISCIPLINARY_LITERACY
+- NEXT_PUBLIC_FEATURE_CONTENT_STUDIO
+
+Update .env.example and README accordingly.
+
+Add tests proving:
+
+A. All flags default to false.
+B. Each approved flag can be enabled independently.
+C. Invalid values resolve safely to false.
+D. Unknown NEXT_PUBLIC_FEATURE_* variables are ignored.
+E. The Supabase browser client has persistence, token refresh, and URL detection disabled.
+F. Existing tests continue to pass.
+
+Run:
+
+- pnpm format:check
+- pnpm typecheck
+- pnpm lint
+- pnpm test
+- pnpm build
+- pnpm test:e2e
+- pnpm list react react-dom
+- pnpm audit
+
+After all required commands pass:
+
+1. Commit the completed foundation with:
+
+   chore: complete HakiLearn Build Pack 001 foundation
+
+2. Create an annotated Git tag:
+
+   bp-001
+
+3. If a remote repository is connected, push the commit and tag.
+
+Return:
+
+A. Files changed
+B. Exact feature-flag mapping
+C. Final Supabase browser-client configuration
+D. Exact verification results
+E. Commit hash
+F. Tag confirmation
+G. Remaining limitations
+
+Do not begin Build Pack 002.

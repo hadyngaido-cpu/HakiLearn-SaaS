@@ -1,14 +1,22 @@
 'use client'
 
 /**
- * Supabase browser client.
+ * Supabase browser client — BP-001 foundation.
  *
  * Uses @supabase/supabase-js directly (not @supabase/ssr).
  * The client is a singleton per browser tab — do not call createClient
  * inside a render cycle.
  *
- * This module is client-only ('use client'). Do not import it in Server
- * Components or API routes; use lib/supabase/server.ts there instead.
+ * AUTH BEHAVIOR — DISABLED FOR BP-001:
+ *   persistSession, autoRefreshToken, and detectSessionInUrl are all false.
+ *   Authentication behavior is explicitly introduced in Build Pack 003.
+ *   Do not enable these flags, add token refresh, cookies, sessions, callback
+ *   handling, or auth middleware until that pack.
+ *
+ * SECURITY:
+ *   - This file is client-only ('use client'). Never import it in Server
+ *     Components or Route Handlers — use lib/supabase/server.ts there.
+ *   - The service-role key must NEVER appear anywhere in this project.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
@@ -16,7 +24,7 @@ let _client: SupabaseClient | null = null
 
 /**
  * Return the singleton Supabase browser client.
- * Throws if the required environment variables are absent.
+ * Throws if the required public environment variables are absent.
  */
 export function getSupabaseBrowserClient(): SupabaseClient {
   if (_client) return _client
@@ -33,11 +41,11 @@ export function getSupabaseBrowserClient(): SupabaseClient {
 
   _client = createClient(url, key, {
     auth: {
-      // Store session under a namespaced key to avoid conflicts
-      storageKey: 'hl-auth-token',
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
+      // Auth behavior is disabled for BP-001.
+      // Enabled explicitly in Build Pack 003.
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
   })
 
