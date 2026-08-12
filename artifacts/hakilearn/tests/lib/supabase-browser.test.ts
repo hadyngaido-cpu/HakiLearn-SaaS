@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   getSupabaseBrowserClient,
   resetSupabaseBrowserClient,
-} from '@/lib/supabase/browser'
+} from '@/lib/supabase/client'
 
 // ─── E. Supabase browser client auth config ──────────────────────────────────
 

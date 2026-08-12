@@ -1,30 +1,15 @@
-import type { UserProfileRow } from '@/lib/database/types'
-import { createClient } from '@/lib/supabase/server'
-import { logout } from '@/app/(auth)/login/actions'
+import { redirect } from 'next/navigation'
+import { getUserRole } from '@/lib/auth/get-user-role'
 
-type ProfileSelect = Pick<UserProfileRow, 'full_name' | 'email' | 'organization_id'>
+const ROLE_HOME: Record<string, string> = {
+  platform_admin: '/dashboard/admin',
+  school_admin: '/dashboard/admin',
+  teacher: '/dashboard/teacher',
+  learner: '/dashboard/learner',
+}
 
 export default async function DashboardPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const { data: profile } = (await supabase
-    .from('user_profiles')
-    .select('full_name, email, organization_id')
-    .eq('id', user!.id)
-    .single()) as { data: ProfileSelect | null; error: unknown }
-
-  return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
-      <p className="mt-2 text-sm text-gray-600">Signed in as {profile?.email}</p>
-      <form>
-        <button formAction={logout} className="mt-4 rounded-md border px-3 py-2 text-sm">
-          Sign out
-        </button>
-      </form>
-    </main>
-  )
+  const role = await getUserRole()
+  const destination = role ? (ROLE_HOME[role] ?? '/dashboard/admin') : '/login'
+  redirect(destination)
 }

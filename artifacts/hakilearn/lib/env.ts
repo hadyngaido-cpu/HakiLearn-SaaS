@@ -6,7 +6,7 @@
  * server-only environment variables will be undefined in the browser bundle.
  *
  * For client-side Supabase access, read NEXT_PUBLIC_* vars directly from
- * process.env in lib/supabase/browser.ts.
+ * process.env in lib/supabase/client.ts.
  */
 import { z } from 'zod'
 
