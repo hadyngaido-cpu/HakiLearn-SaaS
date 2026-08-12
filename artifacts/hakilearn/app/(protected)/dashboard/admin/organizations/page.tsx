@@ -1,13 +1,22 @@
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getUserRole } from '@/lib/auth/get-user-role'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import type { OrganizationRow } from '@/lib/database/types'
 
 export default async function OrganizationsPage() {
+  // Defence-in-depth: only platform_admin may see all organizations.
+  const role = await getUserRole()
+  if (role !== 'platform_admin') redirect('/dashboard/admin')
+
   const supabase = await createClient()
-  const { data: orgs } = await supabase
+  const { data: raw } = await supabase
     .from('organizations')
     .select('id, name, slug, is_active, created_at')
     .order('created_at', { ascending: false })
+
+  const orgs = raw as OrgSummary[] | null
 
   return (
     <div>
@@ -50,3 +59,5 @@ export default async function OrganizationsPage() {
     </div>
   )
 }
+
+type OrgSummary = Pick<OrganizationRow, 'id' | 'name' | 'slug' | 'is_active' | 'created_at'>
