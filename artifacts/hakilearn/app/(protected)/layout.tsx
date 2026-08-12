@@ -14,9 +14,9 @@ export default async function ProtectedLayout({
   if (!user) redirect('/login')
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#F5F7FA]">
       <NavShell />
-      <main>{children}</main>
+      <main className="ml-60 p-8">{children}</main>
     </div>
   )
 }

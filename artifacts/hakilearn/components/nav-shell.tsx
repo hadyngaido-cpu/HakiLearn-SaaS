@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { logout } from '@/app/(auth)/login/actions'
 import type { UserRole } from '@/lib/auth/get-user-role'
@@ -8,6 +9,14 @@ const ROLE_LABEL: Record<string, string> = {
   teacher: 'Teacher',
   learner: 'Learner',
 }
+
+const NAV_LINKS = [
+  { href: '/dashboard/admin', label: 'Dashboard' },
+  { href: '/dashboard/admin/organizations', label: 'Organizations' },
+  { href: '/dashboard/admin/schools', label: 'Schools' },
+  { href: '/dashboard/admin/users', label: 'Users' },
+  { href: '/dashboard/admin/invite', label: 'Invite User' },
+]
 
 export default async function NavShell() {
   const supabase = await createClient()
@@ -31,27 +40,40 @@ export default async function NavShell() {
     .limit(1)
     .single()
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const roleKey = (roleData as any)?.roles?.key as UserRole
   const roleLabel = roleKey ? ROLE_LABEL[roleKey] : 'Unknown'
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const profileAny = profile as any
-  const displayName = (profileAny?.full_name || profileAny?.email) as string | undefined
+  const profileData = profile as any
 
   return (
-    <nav className="flex items-center justify-between border-b px-6 py-3">
-      <span className="text-sm font-semibold">HakiLearn</span>
-      <div className="flex items-center gap-4 text-sm">
-        <span className="text-gray-600">{displayName}</span>
-        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium">
-          {roleLabel}
-        </span>
+    <aside className="fixed left-0 top-0 flex h-screen w-60 flex-col bg-[#0A1929]">
+      <div className="border-b border-white/10 px-6 py-5">
+        <span className="text-lg font-bold text-white">HakiLearn</span>
+      </div>
+      <nav className="flex-1 space-y-1 px-3 py-4">
+        {NAV_LINKS.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="flex items-center rounded-lg px-3 py-2 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            {link.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="border-t border-white/10 px-4 py-4">
+        <div className="mb-1 truncate text-sm font-medium text-white">
+          {profileData?.full_name || profileData?.email}
+        </div>
+        <div className="mb-3 text-xs text-white/50">{roleLabel}</div>
         <form>
-          <button formAction={logout} className="text-gray-500 hover:text-black">
+          <button
+            formAction={logout}
+            className="w-full rounded-lg bg-white/10 px-3 py-2 text-sm text-white transition-colors hover:bg-white/20"
+          >
             Sign out
           </button>
         </form>
       </div>
-    </nav>
+    </aside>
   )
 }
